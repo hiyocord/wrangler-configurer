@@ -2,10 +2,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: version
+        description: Version bump, or current to tag the version already in package.json
         required: true
         type: choice
         options:
+          - current
           - patch
           - minor
           - major
@@ -45,11 +46,26 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - if: ${{ github.event.inputs.preid == '' }}
+      - if: ${{ inputs.version != 'current' && inputs.preid == '' }}
         run: npm version ${{ github.event.inputs.version }}
 
-      - if: ${{ github.event.inputs.preid != '' }}
+      - if: ${{ inputs.version != 'current' && inputs.preid != '' }}
         run: npm version ${{ github.event.inputs.version }} --preid ${{ github.event.inputs.preid }}
 
+      - name: Tag the version from the merged release PR
+        if: ${{ inputs.version == 'current' }}
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PREID: ${{ inputs.preid }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ] || [ -n "$PREID" ]; then
+            echo "Use the default branch and leave preid empty when tagging the current version."
+            exit 1
+          fi
+          tag="v$(node -p 'require("./package.json").version')"
+          git tag -- "$tag"
+          git push origin "refs/tags/$tag"
+
       - name: git push
+        if: ${{ inputs.version != 'current' }}
         run: git push origin --tags ${{ github.ref }}:${{ github.ref }}
