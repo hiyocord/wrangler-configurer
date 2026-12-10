@@ -28,9 +28,12 @@
     "build": "tsx build.ts",
     "lint": "true",
     "test": "node --test",
-    "test:integration": "node --test integration/cli.mjs"
+    "test:integration": "node --test integration/cli.mjs",
+    "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "0.6.0",
+    "@changesets/cli": "2.30.0",
     "@types/node": "26.6.11",
     "esbuild": "0.28.2",
     "esbuild-node-externals": "2.0.0",

@@ -75,6 +75,12 @@ npm run test:integration
 
 結合テストはビルド済みパッケージを `npm pack` し、別々の一時プロジェクトへインストールします。Wrangler は `deploy --dry-run`、cf は `build` までを実行し、Cloudflare へのデプロイは行いません。
 
+## リリース
+
+変更には `npx changeset` で変更ノートを追加します。`master` の CI が通ると Changesets がバージョン更新PRを作成・更新します。GitHub Actions によるPR作成がリポジトリの Actions 設定で許可されている必要があります。
+
+バージョン更新PRをマージした後、Actions の `release.yml` を `master` から起動して `version: current` を選びます。`preid` は空欄のままにしてください。バージョンは再度上げず、`package.json` のバージョンにタグを付けます。タグをきっかけに従来どおり GitHub Packages と npm に公開します。
+
 ## ライセンス
 
 [MIT ライセンス](./LICENSE)

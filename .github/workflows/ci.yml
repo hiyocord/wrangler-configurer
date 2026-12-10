@@ -70,6 +70,35 @@ jobs:
       - name: integration test with installed Wrangler and cf
         run: npm run test:integration
 
+  version:
+    needs:
+      - lint
+      - test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: changesets-version-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - uses: changesets/action@v2.1.2
+        with:
+          version-script: npm run changeset:version
+          create-github-releases: 'false'
+          push-git-tags: 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   publish:
     runs-on: ubuntu-latest
     needs:
