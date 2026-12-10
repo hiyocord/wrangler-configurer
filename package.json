@@ -27,7 +27,8 @@
   "scripts": {
     "build": "tsx build.ts",
     "lint": "true",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test integration/cli.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

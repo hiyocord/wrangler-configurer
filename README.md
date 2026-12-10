@@ -65,6 +65,16 @@ cf 形式は Worker 名、エントリーポイント、互換性設定、アカ
 KV などの既存リソースは ID を渡し、リソースの自動作成を避けたい場合は `cf deploy --no-provision` を使ってください。
 [Cloudflare の設定対応表](https://developers.cloudflare.com/cf/wrangler/reference/#configuration-fields)
 
+## テスト
+
+```bash
+npm run build
+npm test
+npm run test:integration
+```
+
+結合テストはビルド済みパッケージを `npm pack` し、別々の一時プロジェクトへインストールします。Wrangler は `deploy --dry-run`、cf は `build` までを実行し、Cloudflare へのデプロイは行いません。
+
 ## ライセンス
 
 [MIT ライセンス](./LICENSE)
