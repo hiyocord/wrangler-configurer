@@ -30,13 +30,24 @@ const [cmd] = process.argv.slice(2);
 if (cmd === '--version' || cmd === '-v') { console.log('11.21.3'); process.exit(0); }
 const host = new URL(process.env.npm_config_registry).hostname;
 assert.ok(['npm.pkg.github.com', 'registry.npmjs.org'].includes(host));
-assert.equal(process.env.NODE_AUTH_TOKEN, host === 'npm.pkg.github.com' ? 'github-test' : 'npmjs-test');
 assert.equal(process.env.GITHUB_TOKEN, undefined);
 assert.equal(process.env.NPMJS_TOKEN, undefined);
+assert.equal(process.env.NPM_TOKEN, undefined);
+assert.equal(process.env.NPM_ID_TOKEN, undefined);
 assert.equal(process.env.CHANGESETS_OUTPUT, undefined);
 const config = fs.readFileSync(process.env.npm_config_userconfig, 'utf8');
 assert.ok(config.startsWith('@hiyocord:registry=https://' + host + '/\\n'));
-assert.ok(config.includes('//' + host + '/:_authToken=' + '$' + '{NODE_AUTH_TOKEN}'));
+if (host === 'npm.pkg.github.com') {
+  assert.equal(process.env.NODE_AUTH_TOKEN, 'github-test');
+  assert.ok(config.includes('//' + host + '/:_authToken=' + '$' + '{NODE_AUTH_TOKEN}'));
+  assert.equal(process.env.ACTIONS_ID_TOKEN_REQUEST_URL, undefined);
+  assert.equal(process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, undefined);
+} else {
+  assert.equal(process.env.NODE_AUTH_TOKEN, undefined);
+  assert.ok(!config.includes('_authToken'));
+  assert.equal(process.env.ACTIONS_ID_TOKEN_REQUEST_URL, 'https://oidc.invalid');
+  assert.equal(process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, 'oidc-test');
+}
 const state = join(process.cwd(), host + '.published');
 if (cmd === 'info') {
   const versions = fs.existsSync(state) ? ['1.0.1', '1.1.0'] : ['1.0.1'];
@@ -46,7 +57,7 @@ if (cmd === 'info') {
   assert.equal(process.argv.includes('--access'), true);
   fs.appendFileSync('${log.replaceAll("'", "\\'")}', host + '\\n');
   if (host === process.env.TEST_FAIL_REGISTRY) {
-    console.log(JSON.stringify({ error: { code: 'E403', summary: 'mock registry failure' } }));
+    console.log(JSON.stringify({ error: { code: 'E404', summary: 'mock npmjs publish rejection' } }));
     process.exit(1);
   }
   fs.writeFileSync(state, '1.1.0');
@@ -61,10 +72,14 @@ if (cmd === 'info') {
   git("add", "package.json", "package-lock.json", ".changeset/config.json", "dist/cli.mjs");
   git("commit", "-qm", "Version Packages");
   return {
-    run(fail = "") {
+    run(fail = "", oidc = true) {
       return spawnSync("bash", [publisher], { cwd, encoding: "utf-8", timeout: 30_000, env: {
         ...process.env, PATH: [join(cwd, "bin"), join(repo, "node_modules/.bin"), process.env.PATH].join(delimiter),
-        GITHUB_TOKEN: "github-test", NPMJS_TOKEN: "npmjs-test", CHANGESETS_OUTPUT: output,
+        GITHUB_TOKEN: "github-test",
+        NPMJS_TOKEN: "legacy-npmjs-test", NPM_TOKEN: "legacy-npm-test", NPM_ID_TOKEN: "ambient-oidc", NODE_AUTH_TOKEN: "ambient-token",
+        ACTIONS_ID_TOKEN_REQUEST_URL: oidc ? "https://oidc.invalid" : "",
+        ACTIONS_ID_TOKEN_REQUEST_TOKEN: oidc ? "oidc-test" : "",
+        CHANGESETS_OUTPUT: output,
         TEST_FAIL_REGISTRY: fail, NPM_CONFIG_OFFLINE: "true",
       } });
     },
@@ -91,7 +106,7 @@ test("partial failure leaves no tag and retry publishes only the missing copy", 
   const f = fixture(t);
   const failed = f.run("registry.npmjs.org");
   assert.equal(failed.status, 1, `${failed.stdout}\n${failed.stderr}`);
-  assert.match(failed.stdout + failed.stderr, /mock registry failure/);
+  assert.match(failed.stdout + failed.stderr, /mock npmjs publish rejection/);
   assert.equal(f.tags(), "");
   assert.deepEqual(f.events(), []);
   const retry = f.run();
@@ -99,4 +114,14 @@ test("partial failure leaves no tag and retry publishes only the missing copy", 
   assert.deepEqual(f.published(), ["npm.pkg.github.com", "registry.npmjs.org", "registry.npmjs.org"]);
   assert.equal(f.tags(), "v1.1.0");
   assert.equal(f.events().length, 1);
+});
+
+
+test("missing OIDC permissions fail before either registry is published", t => {
+  const f = fixture(t);
+  const result = f.run("", false);
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /Trusted Publishing requires GitHub Actions with id-token: write/);
+  assert.deepEqual(f.published(), []);
+  assert.deepEqual(f.events(), []);
 });
