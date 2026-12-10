@@ -43,7 +43,7 @@
   },
   "peerDependencies": {
     "cf": "^1.0.0",
-    "wrangler": "^4.43.0"
+    "wrangler": "^4.0.0"
   },
   "peerDependenciesMeta": {
     "cf": {
