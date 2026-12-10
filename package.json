@@ -27,7 +27,7 @@
   "scripts": {
     "build": "tsx build.ts",
     "lint": "true",
-    "test": "true"
+    "test": "node --test"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
