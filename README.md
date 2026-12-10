@@ -49,7 +49,7 @@ npx wrangler deploy
 
 ## Cloudflare CLI (`cf` + Cloudflare Vite plugin v2)
 
-プロジェクト側に `cf` と Cloudflare Vite plugin v2 を設定してから実行します。
+プロジェクト側に `cf` 1.x と Cloudflare Vite plugin v2 を設定してから実行します。`cf` は optional peer dependency なので、Wrangler のみを使う場合はインストールされません。
 
 ```bash
 npx wrangler-configurer --format cf
