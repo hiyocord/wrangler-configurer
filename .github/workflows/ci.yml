@@ -55,14 +55,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/cache@v6
-        with:
-          path: "**/node_modules"
-          key: ${{ hashFiles('package-lock.json') }}
+          cache: npm
+      - run: npm ci
       - uses: actions/cache/restore@v6
         with:
           path: dist
           key: dist-${{ github.sha }}
+          fail-on-cache-miss: true
       - name: test
         run: npm run test
       - name: integration test with installed Wrangler and cf
