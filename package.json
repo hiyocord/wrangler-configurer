@@ -27,7 +27,8 @@
   "scripts": {
     "build": "tsx build.ts",
     "lint": "true",
-    "test": "true"
+    "test": "node --test",
+    "test:integration": "node --test integration/cli.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
@@ -37,6 +38,12 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
+    "cf": "^1.0.0",
     "wrangler": "^4.43.0"
+  },
+  "peerDependenciesMeta": {
+    "cf": {
+      "optional": true
+    }
   }
 }
