@@ -79,7 +79,7 @@ npm run test:integration
 
 変更には `npx changeset` で変更ノートを追加します。`master` の CI が通ると Changesets がバージョン更新PRを作成・更新します。GitHub Actions によるPR作成がリポジトリの Actions 設定で許可されている必要があります。
 
-バージョン更新PRをマージした後、Actions の `release.yml` を `master` から起動して `version: current` を選びます。`preid` は空欄のままにしてください。バージョンは再度上げず、`package.json` のバージョンにタグを付けます。タグをきっかけに従来どおり GitHub Packages と npm に公開します。
+バージョン更新PRをマージして `master` のCIが通ると、Changesets が GitHub Packages と npmjs に自動公開します。両方にそのバージョンが揃った後で Git タグを作成します。npmjs の公開にはリポジトリの `NPMJS_TOKEN` が必要です。片方だけ公開できた場合は失敗したジョブを再実行すると、公開済みのレジストリをスキップして続きから処理します。
 
 ## ライセンス
 

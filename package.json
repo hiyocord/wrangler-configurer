@@ -29,7 +29,8 @@
     "lint": "true",
     "test": "node --test",
     "test:integration": "node --test integration/cli.mjs",
-    "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
+    "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
+    "changeset:publish": "bash scripts/publish-changesets.sh"
   },
   "devDependencies": {
     "@changesets/changelog-github": "2.0.1",
