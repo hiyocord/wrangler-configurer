@@ -2,16 +2,25 @@
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { generate, resolveConfig, workerName } from "./generator";
+import { resolveConfig, workerName, type ConfigWriter } from "./generator";
+import { detectFormat, type Format } from "./format";
+import { CloudflareConfigWriter } from "./cloudflare";
+import { WranglerConfigWriter } from "./wrangler";
+
+const writers: Record<Format, ConfigWriter> = {
+  cf: new CloudflareConfigWriter(),
+  wrangler: new WranglerConfigWriter(),
+};
 
 const usage = `Usage: wrangler-configurer [--format wrangler|cf] [--worker-name]
-  --format wrangler  Generate wrangler.jsonc (default)
+  --format wrangler  Generate wrangler.jsonc
   --format cf        Generate cloudflare.config.ts for cf and Vite plugin v2
-  --worker-name      Print the resolved Worker name without writing files`;
+  --worker-name      Print the resolved Worker name without writing files
+Without --format, detect the format from the installed project dependencies.`;
 
 async function run() {
   const { values } = parseArgs({ options: {
-    format: { type: "string", default: "wrangler" },
+    format: { type: "string" },
     "worker-name": { type: "boolean" },
     help: { type: "boolean", short: "h" },
   } });
@@ -19,7 +28,7 @@ async function run() {
     console.log(usage);
     return;
   }
-  if (values.format !== "wrangler" && values.format !== "cf") {
+  if (values.format !== undefined && values.format !== "wrangler" && values.format !== "cf") {
     throw new Error("--format must be wrangler or cf");
   }
 
@@ -29,7 +38,7 @@ async function run() {
   if (values["worker-name"]) {
     console.log(workerName(config));
   } else {
-    generate(config, values.format);
+    writers[values.format ?? detectFormat()].write(config);
   }
 }
 

@@ -32,10 +32,16 @@ CI で上書き後の Worker 名だけが必要なら、ファイルを生成せ
 npx wrangler-configurer --worker-name
 ```
 
-## Wrangler（既定）
+## 出力形式の自動判定
+
+`--format` を省略すると、実行ディレクトリから解決できる `cf` パッケージを確認します。`cf/config` が使える場合は `cloudflare.config.ts`、使えない場合は従来の `wrangler.jsonc` を生成します。
+ワークスペースでは、近い `package.json` の依存関係を優先します。`wrangler` だけを宣言しているパッケージは、上位に `cf` があっても JSONC になります。同じ `package.json` に両方ある場合は `cf` を優先します。
+`--format cf` / `--format wrangler` でいつでも上書きできます。
+
+## Wrangler
 
 ```bash
-npx wrangler-configurer # --format wrangler と同じ
+npx wrangler-configurer --format wrangler
 npx wrangler deploy
 ```
 

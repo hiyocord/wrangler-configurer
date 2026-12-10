@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { GENERATED_HEADER, type ConfigWriter } from "./generator";
 import type { Unstable_Config } from "wrangler";
 
 type Fields = Record<string, unknown>;
@@ -41,7 +44,7 @@ function observability(value: unknown): Fields {
   }));
 }
 
-export function renderCloudflareConfig(config: Partial<Unstable_Config>): string {
+function renderCloudflareConfig(config: Partial<Unstable_Config>): string {
   checkKeys(config, [
     ...Object.keys(workerFields), "account_id", "observability", "vars", "kv_namespaces",
     "route", "routes", "upload_source_maps", "$schema",
@@ -118,4 +121,22 @@ export function renderCloudflareConfig(config: Partial<Unstable_Config>): string
     "});",
     "",
   ].join("\n");
+}
+
+export class CloudflareConfigWriter implements ConfigWriter {
+  write(config: Partial<Unstable_Config>): void {
+    const outPath = resolve("cloudflare.config.ts");
+    try {
+      const existing = readFileSync(outPath, "utf-8");
+      if (!existing.startsWith(GENERATED_HEADER)) {
+        throw new Error("Refusing to overwrite a non-generated cloudflare.config.ts");
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    }
+    writeFileSync(outPath, GENERATED_HEADER + renderCloudflareConfig(config), "utf-8");
+    if (config.upload_source_maps !== undefined) {
+      console.error("wrangler-configurer: Set build.sourcemap in your Worker's Vite environment to carry over upload_source_maps.");
+    }
+  }
 }

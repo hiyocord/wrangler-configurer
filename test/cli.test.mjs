@@ -119,3 +119,34 @@ test("invalid format and malformed overrides fail before writing", t => {
   assert.match(f.run([], "[]").stderr, /must be a JSON object/);
   assert.equal(f.exists("wrangler.jsonc"), false);
 });
+
+test("auto-selects a compatible cf install and honors explicit overrides", t => {
+  const f = fixture(t);
+  mkdirSync(join(f.cwd, "node_modules/cf"), { recursive: true });
+  f.write("node_modules/cf/package.json", '{"exports":{"./package.json":"./package.json","./config":"./config.js"}}');
+  assert.equal(f.run().status, 0);
+  assert.equal(f.exists("cloudflare.config.ts"), true);
+  assert.equal(f.exists("wrangler.jsonc"), false);
+  assert.equal(f.run(["--format", "wrangler"]).status, 0);
+  assert.equal(f.exists("wrangler.jsonc"), true);
+});
+
+test("hoisted cf respects the closest workspace dependency declaration", t => {
+  const f = fixture(t);
+  mkdirSync(join(f.cwd, "node_modules/cf"), { recursive: true });
+  f.write("node_modules/cf/package.json", '{"exports":{"./package.json":"./package.json","./config":"./config.js"}}');
+  f.write("package.json", '{"devDependencies":{"cf":"^1.0.0"}}');
+  const child = join(f.cwd, "packages/worker");
+  mkdirSync(child, { recursive: true });
+  f.write("packages/worker/wrangler.config.ts", `export default { params: ${JSON.stringify(params)} };`);
+  const run = () => spawnSync(process.execPath, [cli], {
+    cwd: child, encoding: "utf-8", env: { ...process.env, VITE_WRANGLER_ARGS: "" },
+  });
+  f.write("packages/worker/package.json", '{"devDependencies":{"wrangler":"^4.43.0"}}');
+  assert.equal(run().status, 0);
+  assert.equal(f.exists("packages/worker/wrangler.jsonc"), true);
+  assert.equal(f.exists("packages/worker/cloudflare.config.ts"), false);
+  f.write("packages/worker/package.json", '{}');
+  assert.equal(run().status, 0);
+  assert.equal(f.exists("packages/worker/cloudflare.config.ts"), true);
+});
