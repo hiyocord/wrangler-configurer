@@ -51,8 +51,8 @@ function fixture(kind, dependencies) {
   return { write, read, exists, exec };
 }
 
-test("installed Wrangler consumes automatically generated wrangler.jsonc", () => {
-  const f = fixture("wrangler", ["wrangler@4.43.0"]);
+test("minimum supported Wrangler consumes automatically generated wrangler.jsonc", () => {
+  const f = fixture("wrangler", ["wrangler@4.0.0"]);
   assert.equal(f.exists("node_modules/cf"), false, "the optional cf peer must not be installed");
   f.exec("wrangler-configurer");
   assert.equal(f.exists("cloudflare.config.ts"), false);
