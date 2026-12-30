@@ -1,5 +1,11 @@
 # @hiyocord/wrangler-configurer
 
+## 1.1.1
+
+### Patch Changes
+
+- [#97](https://github.com/hiyocord/wrangler-configurer/pull/97) [`b519902`](https://github.com/hiyocord/wrangler-configurer/commit/b519902933a10f2a871a59142d8e36f8a4aa54f9) Thanks [@kurages](https://github.com/kurages)! - Accept Wrangler starting at 4.0.0 instead of 4.43.0. The cf minimum remains 1.0.0.
+
 ## 1.1.0
 
 ### Minor Changes
