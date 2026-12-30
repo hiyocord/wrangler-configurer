@@ -1,6 +1,6 @@
 {
   "name": "@hiyocord/wrangler-configurer",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "generate wrangler configuration",
   "license": "MIT",
   "type": "module",
